@@ -33,6 +33,7 @@
 
 #include <mutex>
 #include <chrono>
+#include <stdexcept>
 
 
 using namespace std;
@@ -87,15 +88,7 @@ Tracking::Tracking(System *pSys, ORBVocabulary* pVoc, FrameDrawer *pFrameDrawer,
 
         if(!b_parse_cam || !b_parse_orb || !b_parse_imu)
         {
-            std::cerr << "**ERROR in the config file, the format is not correct**" << std::endl;
-            try
-            {
-                throw -1;
-            }
-            catch(exception &e)
-            {
-
-            }
+            throw std::runtime_error("The config file format is not correct");
         }
     }
 

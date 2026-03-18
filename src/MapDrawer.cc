@@ -19,7 +19,10 @@
 #include "MapDrawer.h"
 #include "MapPoint.h"
 #include "KeyFrame.h"
+
+#if ORB_SLAM3_USE_PANGOLIN
 #include <pangolin/pangolin.h>
+#include <stdexcept>
 #include <mutex>
 
 namespace ORB_SLAM3
@@ -37,15 +40,7 @@ MapDrawer::MapDrawer(Atlas* pAtlas, const string &strSettingPath, Settings* sett
 
         if(!is_correct)
         {
-            std::cerr << "**ERROR in the config file, the format is not correct**" << std::endl;
-            try
-            {
-                throw -1;
-            }
-            catch(exception &e)
-            {
-
-            }
+            throw std::runtime_error("The config file format is not correct");
         }
     }
 }
@@ -465,3 +460,63 @@ void MapDrawer::GetCurrentOpenGLCameraMatrix(pangolin::OpenGlMatrix &M, pangolin
     MOw.m[14] = Twc(2,3);
 }
 } //namespace ORB_SLAM
+#else
+#include <mutex>
+
+namespace ORB_SLAM3
+{
+
+MapDrawer::MapDrawer(Atlas* pAtlas, const string &strSettingPath, Settings* settings): mpAtlas(pAtlas)
+{
+    (void)strSettingPath;
+    newParameterLoader(settings);
+}
+
+void MapDrawer::newParameterLoader(Settings* settings)
+{
+    if(settings){
+        mKeyFrameSize = settings->keyFrameSize();
+        mKeyFrameLineWidth = settings->keyFrameLineWidth();
+        mGraphLineWidth = settings->graphLineWidth();
+        mPointSize = settings->pointSize();
+        mCameraSize = settings->cameraSize();
+        mCameraLineWidth = settings->cameraLineWidth();
+    } else {
+        mKeyFrameSize = 0.05f;
+        mKeyFrameLineWidth = 1.0f;
+        mGraphLineWidth = 0.9f;
+        mPointSize = 2.0f;
+        mCameraSize = 0.08f;
+        mCameraLineWidth = 3.0f;
+    }
+}
+
+bool MapDrawer::ParseViewerParamFile(cv::FileStorage &fSettings)
+{
+    (void)fSettings;
+    return true;
+}
+
+void MapDrawer::DrawMapPoints() {}
+
+void MapDrawer::DrawKeyFrames(const bool bDrawKF, const bool bDrawGraph, const bool bDrawInertialGraph, const bool bDrawOptLba)
+{
+    (void)bDrawKF;
+    (void)bDrawGraph;
+    (void)bDrawInertialGraph;
+    (void)bDrawOptLba;
+}
+
+void MapDrawer::SetCurrentCameraPose(const Sophus::SE3f &Tcw)
+{
+    unique_lock<mutex> lock(mMutexCamera);
+    mCameraPose = Tcw.inverse();
+}
+
+void MapDrawer::SetReferenceKeyFrame(KeyFrame *pKF)
+{
+    (void)pKF;
+}
+
+} //namespace ORB_SLAM3
+#endif

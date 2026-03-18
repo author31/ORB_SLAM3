@@ -106,7 +106,7 @@ public:
         const bool bUseViewer = true, 
         const string &load_atlas_path = std::string(),
         const string &save_atlas_path = std::string(),
-        const cv::Ptr<cv::aruco::Dictionary> aruco_dict=cv::aruco::getPredefinedDictionary(cv::aruco::DICT_4X4_50),
+        const cv::Ptr<cv::aruco::Dictionary> aruco_dict=cv::makePtr<cv::aruco::Dictionary>(cv::aruco::getPredefinedDictionary(cv::aruco::DICT_4X4_50)),
         const int init_tag_id=13,
         const float init_tag_size=0.16
     );
