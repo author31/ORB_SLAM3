@@ -29,6 +29,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string>
+#include <stdexcept>
 
 namespace ORB_SLAM3 {
 
@@ -128,8 +129,7 @@ namespace ORB_SLAM3 {
             cv::FileNode node = fSettings[name];
             if(node.empty()){
                 if(required){
-                    std::cerr << name << " required parameter does not exist, aborting..." << std::endl;
-                    exit(-1);
+                    throw std::runtime_error(name + " required parameter does not exist");
                 }
                 else{
                     std::cerr << name << " optional parameter does not exist..." << std::endl;

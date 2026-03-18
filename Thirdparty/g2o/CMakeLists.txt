@@ -3,6 +3,8 @@ SET(CMAKE_LEGACY_CYGWIN_WIN32 0)
 
 PROJECT(g2o)
 
+option(G2O_BUILD_SHARED_LIBS "Build g2o as a shared library" OFF)
+
 SET(g2o_C_FLAGS)
 SET(g2o_CXX_FLAGS)
 
@@ -13,7 +15,11 @@ endif()
 
 MESSAGE(STATUS "BUILD TYPE:" ${CMAKE_BUILD_TYPE})
 
-SET (G2O_LIB_TYPE SHARED)
+IF(G2O_BUILD_SHARED_LIBS)
+  SET (G2O_LIB_TYPE SHARED)
+ELSE()
+  SET (G2O_LIB_TYPE STATIC)
+ENDIF()
 
 # There seems to be an issue with MSVC8
 # see http://eigen.tuxfamily.org/bz/show_bug.cgi?id=83

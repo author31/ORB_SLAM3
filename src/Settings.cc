@@ -27,6 +27,7 @@
 #include <opencv2/core/eigen.hpp>
 
 #include <iostream>
+#include <stdexcept>
 
 using namespace std;
 
@@ -37,8 +38,7 @@ namespace ORB_SLAM3 {
         cv::FileNode node = fSettings[name];
         if(node.empty()){
             if(required){
-                std::cerr << name << " required parameter does not exist, aborting..." << std::endl;
-                exit(-1);
+                throw std::runtime_error(name + " required parameter does not exist");
             }
             else{
                 std::cerr << name << " optional parameter does not exist..." << std::endl;
@@ -47,8 +47,7 @@ namespace ORB_SLAM3 {
             }
         }
         else if(!node.isReal()){
-            std::cerr << name << " parameter must be a real number, aborting..." << std::endl;
-            exit(-1);
+            throw std::runtime_error(name + " parameter must be a real number");
         }
         else{
             found = true;
@@ -61,8 +60,7 @@ namespace ORB_SLAM3 {
         cv::FileNode node = fSettings[name];
         if(node.empty()){
             if(required){
-                std::cerr << name << " required parameter does not exist, aborting..." << std::endl;
-                exit(-1);
+                throw std::runtime_error(name + " required parameter does not exist");
             }
             else{
                 std::cerr << name << " optional parameter does not exist..." << std::endl;
@@ -71,8 +69,7 @@ namespace ORB_SLAM3 {
             }
         }
         else if(!node.isInt()){
-            std::cerr << name << " parameter must be an integer number, aborting..." << std::endl;
-            exit(-1);
+            throw std::runtime_error(name + " parameter must be an integer number");
         }
         else{
             found = true;
@@ -85,8 +82,7 @@ namespace ORB_SLAM3 {
         cv::FileNode node = fSettings[name];
         if(node.empty()){
             if(required){
-                std::cerr << name << " required parameter does not exist, aborting..." << std::endl;
-                exit(-1);
+                throw std::runtime_error(name + " required parameter does not exist");
             }
             else{
                 std::cerr << name << " optional parameter does not exist..." << std::endl;
@@ -95,8 +91,7 @@ namespace ORB_SLAM3 {
             }
         }
         else if(!node.isString()){
-            std::cerr << name << " parameter must be a string, aborting..." << std::endl;
-            exit(-1);
+            throw std::runtime_error(name + " parameter must be a string");
         }
         else{
             found = true;
@@ -109,8 +104,7 @@ namespace ORB_SLAM3 {
         cv::FileNode node = fSettings[name];
         if(node.empty()){
             if(required){
-                std::cerr << name << " required parameter does not exist, aborting..." << std::endl;
-                exit(-1);
+                throw std::runtime_error(name + " required parameter does not exist");
             }
             else{
                 std::cerr << name << " optional parameter does not exist..." << std::endl;
@@ -131,10 +125,7 @@ namespace ORB_SLAM3 {
         //Open settings file
         cv::FileStorage fSettings(configFile, cv::FileStorage::READ);
         if (!fSettings.isOpened()) {
-            cerr << "[ERROR]: could not open configuration file at: " << configFile << endl;
-            cerr << "Aborting..." << endl;
-
-            exit(-1);
+            throw std::runtime_error("[ERROR]: could not open configuration file at: " + configFile);
         }
         else{
             cout << "Loading settings from " << configFile << endl;
@@ -269,7 +260,7 @@ namespace ORB_SLAM3 {
         }
         else{
             cerr << "Error: " << cameraModel << " not known" << endl;
-            exit(-1);
+            throw std::runtime_error("Unknown camera model: " + cameraModel);
         }
     }
 
@@ -451,6 +442,7 @@ namespace ORB_SLAM3 {
     }
 
     void Settings::readViewer(cv::FileStorage &fSettings) {
+#if ORB_SLAM3_USE_PANGOLIN
         bool found;
 
         keyFrameSize_ = readParameter<float>(fSettings,"Viewer.KeyFrameSize",found);
@@ -467,6 +459,20 @@ namespace ORB_SLAM3 {
 
          if(!found)
             imageViewerScale_ = 1.0f;
+#else
+        (void)fSettings;
+        keyFrameSize_ = 0.05f;
+        keyFrameLineWidth_ = 1.0f;
+        graphLineWidth_ = 0.9f;
+        pointSize_ = 2.0f;
+        cameraSize_ = 0.08f;
+        cameraLineWidth_ = 3.0f;
+        viewPointX_ = 0.0f;
+        viewPointY_ = -0.7f;
+        viewPointZ_ = -3.5f;
+        viewPointF_ = 500.0f;
+        imageViewerScale_ = 1.0f;
+#endif
     }
 
     void Settings::readLoadAndSave(cv::FileStorage &fSettings) {

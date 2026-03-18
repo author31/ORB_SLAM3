@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 2.8)
 project(DBoW2)
 
+option(DBOW2_BUILD_SHARED_LIBS "Build DBoW2 as a shared library" OFF)
+
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
@@ -40,6 +42,11 @@ endif()
 set(LIBRARY_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/lib)
 
 include_directories(${OpenCV_INCLUDE_DIRS})
-add_library(DBoW2 SHARED ${SRCS_DBOW2} ${SRCS_DUTILS})
-target_link_libraries(DBoW2 ${OpenCV_LIBS})
+if(DBOW2_BUILD_SHARED_LIBS)
+  set(DBOW2_LIBRARY_TYPE SHARED)
+else()
+  set(DBOW2_LIBRARY_TYPE STATIC)
+endif()
 
+add_library(DBoW2 ${DBOW2_LIBRARY_TYPE} ${SRCS_DBOW2} ${SRCS_DUTILS})
+target_link_libraries(DBoW2 ${OpenCV_LIBS})
