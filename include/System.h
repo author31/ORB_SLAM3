@@ -36,7 +36,6 @@
 #include "LoopClosing.h"
 #include "KeyFrameDatabase.h"
 #include "ORBVocabulary.h"
-#include "Viewer.h"
 #include "ImuTypes.h"
 #include "Settings.h"
 
@@ -71,7 +70,7 @@ public:
     }
 };
 
-class Viewer;
+class RerunLogger;
 class FrameDrawer;
 class MapDrawer;
 class Atlas;
@@ -101,7 +100,7 @@ public:
 
 public:
     EIGEN_MAKE_ALIGNED_OPERATOR_NEW
-    // Initialize the SLAM system. It launches the Local Mapping, Loop Closing and Viewer threads.
+    // Initialize the SLAM system. It launches the Local Mapping, Loop Closing and optional Rerun logger threads.
     System(const string &strVocFile, const string &strSettingsFile, const eSensor sensor, 
         const bool bUseViewer = true, 
         const string &load_atlas_path = std::string(),
@@ -232,17 +231,16 @@ private:
     // a pose graph optimization and full bundle adjustment (in a new thread) afterwards.
     LoopClosing* mpLoopCloser;
 
-    // The viewer draws the map and the current camera pose. It uses Pangolin.
-    Viewer* mpViewer;
+    RerunLogger* mpRerunLogger;
 
     FrameDrawer* mpFrameDrawer;
     MapDrawer* mpMapDrawer;
 
-    // System threads: Local Mapping, Loop Closing, Viewer.
+    // System threads: Local Mapping, Loop Closing, optional Rerun logger.
     // The Tracking thread "lives" in the main execution thread that creates the System object.
     std::thread* mptLocalMapping;
     std::thread* mptLoopClosing;
-    std::thread* mptViewer;
+    std::thread* mptRerunLogger;
 
     // Reset flag
     std::mutex mMutexReset;

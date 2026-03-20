@@ -19,9 +19,9 @@
 
 
 #include "System.h"
+#include "RerunLogger.h"
 #include "Converter.h"
 #include <thread>
-#include <pangolin/pangolin.h>
 #include <iomanip>
 #include <openssl/md5.h>
 #include <boost/serialization/base_object.hpp>
@@ -45,7 +45,7 @@ System::System(const string &strVocFile, const string &strSettingsFile, const eS
                const cv::Ptr<cv::aruco::Dictionary> aruco_dict,
                const int init_tag_id,
                const float init_tag_size):
-    mSensor(sensor), mpViewer(static_cast<Viewer*>(NULL)), mbReset(false), mbResetActiveMap(false),
+    mSensor(sensor), mpRerunLogger(static_cast<RerunLogger*>(NULL)), mbReset(false), mbResetActiveMap(false),
     mbActivateLocalizationMode(false), mbDeactivateLocalizationMode(false), mbShutDown(false)
 {
     // Output welcome message
@@ -147,7 +147,7 @@ System::System(const string &strVocFile, const string &strSettingsFile, const eS
     if (mSensor==IMU_STEREO || mSensor==IMU_MONOCULAR || mSensor==IMU_RGBD)
         mpAtlas->SetInertialSensor();
 
-    //Create Drawers. These are used by the Viewer
+    // Create drawers used by tracking and logging.
     mpFrameDrawer = new FrameDrawer(mpAtlas);
     mpMapDrawer = new MapDrawer(mpAtlas, strSettingsFile, settings_);
 
@@ -190,15 +190,12 @@ System::System(const string &strVocFile, const string &strSettingsFile, const eS
 
     //usleep(10*1000*1000);
 
-    //Initialize the Viewer thread and launch
+    // Initialize the Rerun logger thread and launch
     if(bUseViewer)
-    //if(false) // TODO
     {
-        mpViewer = new Viewer(this, mpFrameDrawer,mpMapDrawer,mpTracker,strSettingsFile,settings_);
-        mptViewer = new thread(&Viewer::Run, mpViewer);
-        mpTracker->SetViewer(mpViewer);
-        mpLoopCloser->mpViewer = mpViewer;
-        mpViewer->both = mpFrameDrawer->both;
+        mpRerunLogger = new RerunLogger(this, mpFrameDrawer, mpMapDrawer, mpTracker, strSettingsFile, settings_);
+        mptRerunLogger = new thread(&RerunLogger::Run, mpRerunLogger);
+        mpRerunLogger->both = mpFrameDrawer->both;
     }
 
     // Fix verbosity
@@ -567,13 +564,15 @@ void System::Shutdown()
 
     mpLocalMapper->RequestFinish();
     mpLoopCloser->RequestFinish();
-    /*if(mpViewer)
+    if(mpRerunLogger)
     {
-        mpViewer->RequestFinish();
-        while(!mpViewer->isFinished())
+        mpRerunLogger->RequestFinish();
+        while(!mpRerunLogger->isFinished())
             usleep(5000);
-    }*/
 
+        if(mptRerunLogger && mptRerunLogger->joinable())
+            mptRerunLogger->join();
+    }
     // Wait until all thread have effectively stopped
     while(!mpLocalMapper->isFinished() || !mpLoopCloser->isFinished() || mpLoopCloser->isRunningGBA())
     {
@@ -594,10 +593,6 @@ void System::Shutdown()
         Verbose::PrintMess("Atlas saving to file " + mStrSaveAtlasToFile, Verbose::VERBOSITY_NORMAL);
         SaveAtlas(FileType::BINARY_FILE);
     }
-
-    /*if(mpViewer)
-        pangolin::BindToContext("ORB-SLAM2: Map Viewer");*/
-
 }
 
 bool System::isShutDown() {
@@ -1700,4 +1695,3 @@ bool System::isLoadingMap(){
 }
 
 } //namespace ORB_SLAM
-
