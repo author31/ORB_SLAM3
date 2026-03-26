@@ -45,7 +45,8 @@ System::System(const string &strVocFile, const string &strSettingsFile, const eS
                const cv::Ptr<cv::aruco::Dictionary> aruco_dict,
                const int init_tag_id,
                const float init_tag_size):
-    mSensor(sensor), mpViewer(static_cast<Viewer*>(NULL)), mbReset(false), mbResetActiveMap(false),
+    mSensor(sensor), mpViewer(static_cast<Viewer*>(NULL)), mptLocalMapping(nullptr), mptLoopClosing(nullptr), mptViewer(nullptr),
+    mbReset(false), mbResetActiveMap(false),
     mbActivateLocalizationMode(false), mbDeactivateLocalizationMode(false), mbShutDown(false)
 {
     // Output welcome message
@@ -567,12 +568,10 @@ void System::Shutdown()
 
     mpLocalMapper->RequestFinish();
     mpLoopCloser->RequestFinish();
-    /*if(mpViewer)
+    if(mpViewer)
     {
         mpViewer->RequestFinish();
-        while(!mpViewer->isFinished())
-            usleep(5000);
-    }*/
+    }
 
     // Wait until all thread have effectively stopped
     while(!mpLocalMapper->isFinished() || !mpLoopCloser->isFinished() || mpLoopCloser->isRunningGBA())
@@ -593,6 +592,14 @@ void System::Shutdown()
     {
         Verbose::PrintMess("Atlas saving to file " + mStrSaveAtlasToFile, Verbose::VERBOSITY_NORMAL);
         SaveAtlas(FileType::BINARY_FILE);
+    }
+
+    if(mpViewer && mptViewer && std::this_thread::get_id() != mptViewer->get_id())
+    {
+        while(!mpViewer->isFinished())
+            usleep(5000);
+        if(mptViewer->joinable())
+            mptViewer->join();
     }
 
     /*if(mpViewer)
@@ -1700,4 +1707,3 @@ bool System::isLoadingMap(){
 }
 
 } //namespace ORB_SLAM
-

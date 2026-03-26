@@ -164,7 +164,16 @@ void Viewer::Run()
     mbFinished = false;
     mbStopped = false;
 
-    pangolin::CreateWindowAndBind("ORB-SLAM3: Map Viewer",1024,768);
+    const int kMapWindowX = 40;
+    const int kMapWindowY = 40;
+    const int kMapWindowWidth = 1024;
+    const int kMapWindowHeight = 768;
+    const int kWindowGap = 36;
+    const int kFrameWindowX = kMapWindowX + kMapWindowWidth + kWindowGap;
+    const int kFrameWindowY = kMapWindowY;
+
+    pangolin::CreateWindowAndBind("ORB-SLAM3: Map Viewer",kMapWindowWidth,kMapWindowHeight);
+    pangolin::GetBoundWindow()->Move(kMapWindowX, kMapWindowY);
 
     // 3D Mouse handler requires depth testing to be enabled
     glEnable(GL_DEPTH_TEST);
@@ -205,6 +214,7 @@ void Viewer::Run()
     pangolin::OpenGlMatrix Ow; // Oriented with g in the z axis
     Ow.SetIdentity();
     cv::namedWindow("ORB-SLAM3: Current Frame");
+    cv::moveWindow("ORB-SLAM3: Current Frame", kFrameWindowX, kFrameWindowY);
 
     bool bFollow = true;
     bool bLocalizationMode = false;
@@ -221,6 +231,9 @@ void Viewer::Run()
     cout << "Starting the Viewer" << endl;
     while(1)
     {
+        if(pangolin::ShouldQuit() || mpSystem->isShutDown() || CheckFinish())
+            break;
+
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         mpMapDrawer->GetCurrentOpenGLCameraMatrix(Twc,Ow);
@@ -376,10 +389,10 @@ void Viewer::Run()
             }
         }
 
-        if(CheckFinish())
-            break;
     }
 
+    cv::destroyWindow("ORB-SLAM3: Current Frame");
+    pangolin::DestroyWindow("ORB-SLAM3: Map Viewer");
     SetFinish();
 }
 
@@ -397,8 +410,14 @@ bool Viewer::CheckFinish()
 
 void Viewer::SetFinish()
 {
-    unique_lock<mutex> lock(mMutexFinish);
-    mbFinished = true;
+    {
+        unique_lock<mutex> lock(mMutexFinish);
+        mbFinished = true;
+    }
+    {
+        unique_lock<mutex> lock(mMutexStop);
+        mbStopped = true;
+    }
 }
 
 bool Viewer::isFinished()

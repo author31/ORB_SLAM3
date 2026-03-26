@@ -71,13 +71,23 @@ bool LoadTelemetry(const string &path_to_telemetry_file,
       sorted_gyr.insert(std::make_pair((double)e["cts"] * MS_TO_S, v));
     }
 
-    double imu_start_t = sorted_acc.begin()->first;
-    for (auto acc : sorted_acc) {
-        vTimeStamps.push_back(acc.first-imu_start_t);
-        vAcc.push_back(acc.second);
+    if (sorted_acc.empty() || sorted_gyr.empty()) {
+      return false;
     }
-    for (auto gyr : sorted_gyr) {
-        vGyro.push_back(gyr.second);
+
+    if (sorted_acc.size() != sorted_gyr.size()) {
+      std::cerr << "Telemetry ACCL/GYRO sample count mismatch: "
+                << sorted_acc.size() << " vs " << sorted_gyr.size() << std::endl;
+    }
+
+    const size_t imu_count = std::min(sorted_acc.size(), sorted_gyr.size());
+    double imu_start_t = sorted_acc.begin()->first;
+    auto acc_it = sorted_acc.begin();
+    auto gyr_it = sorted_gyr.begin();
+    for (size_t i = 0; i < imu_count; ++i, ++acc_it, ++gyr_it) {
+        vTimeStamps.push_back(acc_it->first - imu_start_t);
+        vAcc.push_back(acc_it->second);
+        vGyro.push_back(gyr_it->second);
     }
     for (const auto &e : cori) {
         coriTimeStamps.push_back((double)e["cts"] * MS_TO_S);
@@ -159,7 +169,10 @@ int main(int argc, char **argv) {
   vector<double> imuTimestamps;
   vector<double> camTimestamps;
   vector<cv::Point3f> vAcc, vGyr;
-  LoadTelemetry(input_imu_json, imuTimestamps, camTimestamps, vAcc, vGyr);
+  if (!LoadTelemetry(input_imu_json, imuTimestamps, camTimestamps, vAcc, vGyr)) {
+    cerr << "Failed to load valid telemetry from: " << input_imu_json << endl;
+    return -1;
+  }
 
   // open setting to get image resolution
   cv::FileStorage fsSettings(setting, cv::FileStorage::READ);
@@ -201,12 +214,17 @@ int main(int argc, char **argv) {
   // Main loop
   int nImages = cap.get(cv::CAP_PROP_FRAME_COUNT);
   double fps = cap.get(cv::CAP_PROP_FPS);
+  if (fps <= 0.0) {
+    cerr << "Invalid FPS reported by video: " << fps << endl;
+    return -1;
+  }
   cout << "Video opened using backend " << cap.getBackendName() << endl;
   cout << "There are " << nImages << " frames in total" << endl;
   cout << "video FPS " << fps << endl;
   
   std::vector<ORB_SLAM3::IMU::Point> vImuMeas;
   size_t last_imu_idx = 0;
+  const size_t imu_count = std::min(imuTimestamps.size(), std::min(vAcc.size(), vGyr.size()));
   int n_lost_frames = 0;
   for (int frame_idx=0; frame_idx < nImages; frame_idx++){
     double tframe = (double)frame_idx / fps;
@@ -233,7 +251,7 @@ int main(int argc, char **argv) {
     // gather imu measurements between frames
     // Load imu measurements from previous frame
     vImuMeas.clear();
-    while(imuTimestamps[last_imu_idx] <= tframe && tframe > 0)
+    while(last_imu_idx < imu_count && imuTimestamps[last_imu_idx] <= tframe && tframe > 0)
     {
         vImuMeas.push_back(ORB_SLAM3::IMU::Point(vAcc[last_imu_idx].x,vAcc[last_imu_idx].y,vAcc[last_imu_idx].z,
                                                   vGyr[last_imu_idx].x,vGyr[last_imu_idx].y,vGyr[last_imu_idx].z,
@@ -286,5 +304,4 @@ int main(int argc, char **argv) {
 
   return 0;
 }
-
 
